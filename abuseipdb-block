@@ -87,7 +87,9 @@ isip() { [[ $1 =~ ^([0-9]{1,3}\.){3}[0-9]{1,3}$ || ( $1 == *:* && $1 =~ ^[0-9a-f
 # update error: keep the current table, but remove it if the list has expired
 fail() {
   echo "abuseipdb-block: $*" >&2
-  if [[ -f $LIST ]] && (( $(age "$LIST") >= MAXAGE )) && nft list table $TABLE >/dev/null 2>&1; then
+  if ! nft list table $TABLE >/dev/null 2>&1; then
+    echo "No list loaded: blocking inactive." >&2
+  elif [[ -f $LIST ]] && (( $(age "$LIST") >= MAXAGE )); then
     nft delete table $TABLE && echo "List not updated for $(age "$LIST") days: blocking removed." >&2
   else
     echo "The previous list stays active." >&2
